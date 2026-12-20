@@ -1,0 +1,33 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Third-party repositories installed by setup.bat
+BasicSR/
+Real-ESRGAN/
+
+# Model weights (downloaded by setup.bat)
+*.pth
+*.onnx
+
+# Results and temporary files
+Output/
+upscale_temp/
+temp/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Gradio / app caches
+.gradio/
+*.log
+
+# Editors and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+desktop.ini

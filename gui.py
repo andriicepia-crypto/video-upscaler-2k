@@ -1,4 +1,5 @@
 import os
+import queue
 import shutil
 import subprocess
 import sys
@@ -204,11 +205,13 @@ class UpscalerApp:
         self.status_label = None
         self.log_label = None
         self.busy = False
+        self.ui_queue = queue.Queue()
 
         self.root.title("2K AI Video Upscaler — 4-episode series")
         self.root.geometry("680x790")
         self.root.minsize(660, 760)
         self.build_ui()
+        self.root.after(100, self.poll_ui_queue)
 
     # ---------- UI ----------
     def build_ui(self):
@@ -310,8 +313,18 @@ class UpscalerApp:
             button.config(state=state)
 
     def ui(self, func, *args):
-        """Run a GUI update from the worker thread."""
-        self.root.after(0, func, *args)
+        """Queue a GUI update; the main thread applies it (Tk is not thread-safe)."""
+        self.ui_queue.put((func, args))
+
+    def poll_ui_queue(self):
+        """Apply everything the worker thread queued, then schedule the next check."""
+        try:
+            while True:
+                func, args = self.ui_queue.get_nowait()
+                func(*args)
+        except queue.Empty:
+            pass
+        self.root.after(100, self.poll_ui_queue)
 
     def set_status(self, text):
         self.status_label.config(text=text)

@@ -25,10 +25,14 @@ NUM_EPISODES = 4
 MODEL_NAME = "RealESRGAN_x4plus_anime_6B"
 TILE_SIZE = "800"
 
+# On Windows never attach a console to helper processes (ffmpeg, ffprobe, model),
+# so no black console window appears while the app is working.
+CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
 
 # --- HELPER FUNCTIONS (no UI, so they can be tested on their own) ---
 def _run(cmd):
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, creationflags=CREATE_NO_WINDOW)
 
 
 def _has_audio(path):
@@ -37,7 +41,7 @@ def _has_audio(path):
         result = subprocess.run(
             ["ffprobe", "-v", "error", "-select_streams", "a",
              "-show_entries", "stream=index", "-of", "csv=p=0", path],
-            capture_output=True, text=True
+            capture_output=True, text=True, creationflags=CREATE_NO_WINDOW
         )
         return bool(result.stdout.strip())
     except Exception:
@@ -110,7 +114,7 @@ def upscale_video(src_path, dst_path, work_dir, log=None, progress=None):
         "-g", "0"
     ]
 
-    process = subprocess.Popen(command, env=env)
+    process = subprocess.Popen(command, env=env, creationflags=CREATE_NO_WINDOW)
     done = 0
     while process.poll() is None:
         done = _count(results_dir, "_out.jpg")
@@ -177,7 +181,7 @@ def join_episodes(files, dst_path, work_dir, log=None):
     result = subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_path,
          "-c", "copy", joined],
-        capture_output=True, text=True
+        capture_output=True, text=True, creationflags=CREATE_NO_WINDOW
     )
     if result.returncode != 0:
         # Fallback: re-encode. Happens only if stream parameters differ.

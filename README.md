@@ -36,7 +36,7 @@ A Windows desktop application that upscales short video clips from 360p to 1440p
 
 ### A single video
 
-1. Double-click **`Start_Upscaler.bat`** — a desktop window opens (no console window).
+1. Double-click **`Start_Upscaler.vbs`** — the desktop window opens and no console window appears at all.
 2. Click **Select video...** in one of the four episode boxes and choose a video (`.mp4`, `.mov`, `.avi`, `.mkv`).
 3. Click **Process and join**. With only one episode selected, the upscaled clip is saved directly (no joining).
 4. When the window says "Done!", the result is in:
@@ -59,7 +59,13 @@ A Windows desktop application that upscales short video clips from 360p to 1440p
 
 6. Fewer than four videos is allowed: the selected ones are joined in the order shown (you will be asked to confirm). If you only load one video, you get a single upscaled file instead of a join.
 
-> `Start_Upscaler.bat` launches the app with `pythonw.exe`, so no console window appears. Errors are shown in the window itself.
+> `Start_Upscaler.vbs` starts the app with `pythonw.exe` in a hidden process, so no console window is opened. `Start_Upscaler.bat` also works, but the console window that belongs to the .bat file may flash for a moment. Errors are shown in the app window itself.
+>
+> Helper processes (ffmpeg, ffprobe and the model) are started with a hidden-window flag, so no console pops up while a video is being processed.
+>
+> `setup.bat` is the exception: it shows a console window by design, because it prints the installation progress. Run it once, then use the .vbs launchers.
+>
+> To close the app use **Stop_Upscaler.vbs** (no console). `Stop_Upscaler.bat` works too, but may show a console for a moment. Closing the window with the X button also frees the GPU.
 
 ## How it works
 
@@ -82,8 +88,10 @@ Temporary files live in `%LOCALAPPDATA%\Temp\upscale_temp` (one subfolder per ep
 ├── app.py                  # Legacy Gradio web interface (still works)
 ├── setup.bat               # Creates the environment, clones repos, downloads the model
 ├── run.bat                 # Alternative launcher for the Gradio app (app.py)
-├── Start_Upscaler.bat      # Launches the desktop app (gui.py) without a console
-├── Stop_Upscaler.bat       # Closes the desktop app
+├── Start_Upscaler.vbs      # Launches the desktop app with no console window at all
+├── Start_Upscaler.bat      # Same launch, but a console may flash briefly
+├── Stop_Upscaler.vbs       # Closes the app with no console window
+├── Stop_Upscaler.bat       # Same stop, from a console
 ├── requirements.txt        # Python dependencies
 ├── BasicSR/                # cloned by setup.bat (not in git)
 ├── Real-ESRGAN/            # cloned by setup.bat (not in git)

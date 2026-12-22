@@ -4,9 +4,10 @@ A Windows desktop application that upscales short video clips from 360p to 1440p
 
 ## Features
 
-- Desktop window (Tkinter) — pick a video, press a button, get the result.
+- Desktop window (Tkinter) — no browser, no command line for daily use.
+- **Four episode slots**: load up to four videos (episode 1/4, 2/4, 3/4, 4/4), they are processed in that order and joined into a single file.
 - 4× super-resolution with the Real-ESRGAN anime model.
-- Keeps the original audio track.
+- Keeps the original audio track; episodes without audio get a silent track so the join stays clean.
 - Safe for a 4 GB VRAM GPU: tiled inference (`--tile 800`) in fp32.
 - Cleans temporary files between runs and writes results to the `Output` folder.
 
@@ -33,16 +34,30 @@ A Windows desktop application that upscales short video clips from 360p to 1440p
 
 ## Usage
 
+### A single video
+
 1. Double-click **`Start_Upscaler.bat`** — a desktop window opens (no console window).
-2. Click **Select file** and choose a video (`.mp4`, `.mov`, `.avi`, `.mkv`).
-3. Wait. A 2-second clip takes a few minutes on a GTX 1650; longer clips take proportionally more.
+2. Click **Select video...** in one of the four episode boxes and choose a video (`.mp4`, `.mov`, `.avi`, `.mkv`).
+3. Click **Process and join**. With only one episode selected, the upscaled clip is saved directly (no joining).
 4. When the window says "Done!", the result is in:
 
    ```
    <project>\Output\upscaled_<original filename>
    ```
 
-5. When you are finished, double-click **`Stop_Upscaler.bat`** to close the application and free the GPU memory.
+### A series of four episodes
+
+1. Open the app and fill the boxes from top to bottom: **Episode 1 of 4**, then 2, 3, 4.
+2. The order in the window is the order of the final video — the files are processed and joined exactly in that sequence.
+3. Click **Process and join**. Each episode is upscaled one after another (this is the slow part: a 2-second clip takes a few minutes on a GTX 1650).
+4. The progress bar shows the current episode and the frame being upscaled.
+5. When the window says "Done!", the joined series is in:
+
+   ```
+   <project>\Output\series_YYYYMMDD_HHMMSS.mp4
+   ```
+
+6. Fewer than four videos is allowed: the selected ones are joined in the order shown (you will be asked to confirm). If you only load one video, you get a single upscaled file instead of a join.
 
 > `Start_Upscaler.bat` launches the app with `pythonw.exe`, so no console window appears. Errors are shown in the window itself.
 
@@ -54,9 +69,10 @@ The pipeline in `gui.py` mirrors the original Gradio app:
 2. **Frame extraction** — every frame is written as a JPEG to a temporary folder.
 3. **Super-resolution** — `inference_realesrgan.py` upscales each frame 4× with `--tile 800 --fp32 -g 0`.
 4. **Assembly** — ffmpeg turns the upscaled frames back into a video (CRF 18, `yuv420p`).
-5. **Audio mux** — the original audio is copied into the new video (`-shortest`).
+5. **Audio mux** — the original audio is encoded to AAC 48 kHz stereo and muxed into the video (`-shortest`). Episodes without audio get a silent track, so every episode has the same audio layout.
+6. **Joining** — when more than one episode was processed, the files are concatenated with the ffmpeg concat demuxer (`-c copy`). All episodes share the same parameters (1440×2560, 24 fps, `yuv420p`, AAC 48 kHz stereo), so the join is lossless and keeps the loading order. If the parameters ever differ, the app falls back to a re-encode of the join.
 
-Temporary files live in `%LOCALAPPDATA%\Temp\upscale_temp` and are wiped at the start of each run.
+Temporary files live in `%LOCALAPPDATA%\Temp\upscale_temp` (one subfolder per episode) and are removed after a successful run.
 
 ## Project structure
 
@@ -95,6 +111,8 @@ If you get black frames, lower `--tile` to 400 first. If you get an out-of-memor
 | Very slow | Expected on CPU / small VRAM. Shorten the clip or use a smaller tile. |
 | "No running instance found" | The app was already closed or was started outside `Start_Upscaler.bat`. |
 | Output is empty | Check that the source file is not locked by another program and that the model file exists in `Real-ESRGAN\weights`. |
+| "Fewer than four episodes" prompt appears | It is only a confirmation: the selected videos are still processed and joined in the order shown. |
+| Join fails or shows a glitch at a boundary | Make sure the episodes are not corrupted; the app falls back to re-encoding the join. Check the log line in the window. |
 
 ## License
 
